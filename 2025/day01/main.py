@@ -2,12 +2,12 @@ from utils.io import aoc_runner
 
 
 def part1(data: str) -> int:
-    # Viết code xử lý logic cho Part 1 ở đây
+    # TODO: Implement Part 1
     return len(data.splitlines())
 
 
 def part2(data: str) -> int:
-    # Viết code xử lý logic cho Part 2 ở đây
+    # TODO: Implement Part 2
     return len(data) * 2
 
 

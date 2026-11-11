@@ -1,146 +1,204 @@
+import argparse
 import inspect
 import os
-import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
-import pytest
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
-AOC_SESSION = os.getenv("AOC_SESSION")
+ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
 
 
-class AoCStructureError(Exception):
-    """Exception bắn ra khi cấu trúc thư mục hoặc file không đúng quy ước."""
+class AoCError(Exception):
+    """Base exception for Advent of Code utilities."""
 
 
-def _get_year_day_folder(func) -> tuple[int, int, Path]:
-    module_file = sys.modules[func.__module__].__file__
-    if module_file is None:
-        raise AoCStructureError("Không thể xác định đường dẫn file nguồn.")
-
-    file_path = Path(module_file)
-    folder = file_path.parent
-
-    try:
-        day_digits = "".join(filter(str.isdigit, folder.name))
-        day = int(day_digits)
-        year = int(folder.parent.name)
-    except ValueError:
-        raise AoCStructureError(
-            f"Cấu trúc thư mục '{folder.name}' không đúng quy ước.\n"
-            "Tên thư mục năm phải là số (VD: 2026) và thư mục ngày phải chứa số (VD: day01)."
-        )
-    return year, day, folder
+class InputNotFoundError(AoCError):
+    """Raised when an input file does not exist."""
 
 
-def read_example(part: int) -> str:
-    """Đọc file ví dụ mẫu. Nếu file chưa có hoặc rỗng, tự động SKIP bài test đó."""
-    caller_frame = inspect.stack()[1]
-    caller_file = Path(caller_frame.filename)
-    folder = caller_file.parent
+class ExampleNotFoundError(AoCError):
+    """Raised when an example file does not exist or is empty."""
 
+
+def _get_year_day_folder(func: Callable) -> Path:
+    """Get the directory containing the decorated main.py."""
+    return Path(inspect.getfile(func)).resolve().parent
+
+
+def _read_file(path: Path) -> str:
+    """Read a text file while preserving internal whitespace."""
+    if not path.is_file():
+        raise InputNotFoundError(f"File not found: {path}")
+
+    return path.read_text(encoding="utf-8").rstrip("\n")
+
+
+def read_example(part: int, folder: Path) -> str:
+    """
+    Read example input for a part.
+
+    Part 2 falls back to example_p1.txt if example_p2.txt
+    does not exist.
+    """
     path = folder / f"example_p{part}.txt"
-    if not path.exists() and part == 2:
+
+    if part == 2 and not path.is_file():
         path = folder / "example_p1.txt"
 
-    # 🎯 TỰ ĐỘNG SKIP TEST: Nếu không tìm thấy file hoặc file hoàn toàn trống
-    if not path.exists() or path.read_text().strip() == "":
-        pytest.skip(
-            f"Chưa có dữ liệu mẫu cho Part {part} (File trống hoặc chưa tạo). Tự động bỏ qua."
-        )
+    if not path.is_file():
+        raise ExampleNotFoundError(f"Example file not found: {path}")
 
-    return path.read_text().strip()
+    data = _read_file(path)
 
+    if not data.strip():
+        raise ExampleNotFoundError(f"Example file is empty: {path}")
 
-def _get_input(year: int, day: int, part: int, folder: Path) -> str:
-    """Đọc file input_p1.txt hoặc input_p2.txt. Nếu không có session, dùng file local."""
-    input_file = folder / f"input_p{part}.txt"
-
-    if part == 2 and not input_file.exists():
-        p1_file = folder / "input_p1.txt"
-        if p1_file.exists():
-            input_file.write_text(p1_file.read_text())
-
-    if not input_file.exists():
-        # 🎯 KIỂM TRA SESSION: Nếu chưa điền cấu hình COOKIE
-        if not AOC_SESSION:
-            raise AoCStructureError(
-                f"❌ Thiếu file 'input_p{part}.txt' ở local và không tìm thấy AOC_SESSION trong file .env để tải tự động.\n"
-                f"Vui lòng tạo thủ công file '{input_file.name}' hoặc bổ sung cấu hình AOC_SESSION."
-            )
-
-        print(f"📥 Tự động tải input thật cho Năm {year} Ngày {day} (Part {part})...")
-        url = f"https://adventofcode.com{year}/day/{day}/input"
-        headers = {"Cookie": f"session={AOC_SESSION}", "User-Agent": "://github.com"}
-        res = requests.get(url, headers=headers)
-        if res.status_code == 200:
-            input_file.write_text(res.text)
-        else:
-            raise Exception(
-                f"Lỗi tải input từ AoC: {res.status_code}. Kiểm tra lại mã AOC_SESSION."
-            )
-
-    return input_file.read_text().strip()
+    return data
 
 
-def _submit(year: int, day: int, part: int, answer: Any):
-    """Gửi đáp án tự động. Nếu không có session, bỏ qua không submit."""
-    # 🎯 BỎ QUA SUBMIT: Nếu không có mã session cookie
-    if not AOC_SESSION:
-        print(
-            f"⚠️ Không có AOC_SESSION trong file .env. Bỏ qua bước tự động nộp đáp án Part {part}."
-        )
-        return
+def read_input(part: int, folder: Path) -> str:
+    """
+    Read real input for a part.
 
-    print(f"🚀 Đang nộp đáp án Part {part}: {answer}...")
-    url = f"https://adventofcode.com{year}/day/{day}/answer"
-    headers = {"Cookie": f"session={AOC_SESSION}", "User-Agent": "://github.com"}
-    res = requests.post(
-        url, headers=headers, data={"level": str(part), "answer": str(answer)}
+    Part 2 falls back to input_p1.txt if input_p2.txt
+    does not exist.
+    """
+    path = folder / f"input_p{part}.txt"
+
+    if part == 2 and not path.is_file():
+        path = folder / "input_p1.txt"
+
+    return _read_file(path)
+
+
+def _download_input(year: int, day: int) -> str:
+    """Download puzzle input from Advent of Code."""
+    session = os.getenv("AOC_SESSION")
+
+    if not session:
+        raise AoCError("Missing AOC_SESSION in .env")
+
+    url = f"https://adventofcode.com/{year}/day/{day}/input"
+
+    response = requests.get(
+        url,
+        cookies={"session": session},
+        timeout=30,
     )
-    if "That's the right answer" in res.text:
-        print("✅ ĐÁP ÁN ĐÚNG! Bạn nhận được 🌟")
-    elif "Did you already solve it" in res.text:
-        print("⚠️ Bài này bạn đã giải trước đó rồi.")
-    elif "That's not the right answer" in res.text:
-        print("❌ Sai rồi! Kiểm tra lại thuật toán nhé.")
-    else:
-        print("ℹ️ Kết quả khác (cooldown):", res.text[:150])
+    response.raise_for_status()
+
+    return response.text.rstrip("\n")
 
 
-def aoc_runner(submit_p1: bool = False, submit_p2: bool = False):
-    def decorator(func_main):
-        def wrapper():
-            year, day, folder = _get_year_day_folder(func_main)
+def _submit_answer(year: int, day: int, part: int, answer: object) -> None:
+    """Submit an answer to Advent of Code."""
+    session = os.getenv("AOC_SESSION")
 
-            module = sys.modules[func_main.__module__]
-            part1_func = getattr(module, "part1", None)
-            part2_func = getattr(module, "part2", None)
+    if not session:
+        raise AoCError("Missing AOC_SESSION in .env")
 
-            if part1_func:
+    url = f"https://adventofcode.com/{year}/day/{day}/answer"
+
+    response = requests.post(
+        url,
+        cookies={"session": session},
+        data={
+            "level": part,
+            "answer": str(answer),
+        },
+        timeout=30,
+    )
+    response.raise_for_status()
+
+    print(response.text)
+
+
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run Advent of Code solutions.")
+
+    parser.add_argument(
+        "--mode",
+        choices=["example", "input"],
+        default="example",
+        help="Choose example or real input (default: example).",
+    )
+
+    parser.add_argument(
+        "--part",
+        choices=["1", "2"],
+        help="Run only a specific part (default: both).",
+    )
+
+    return parser.parse_args()
+
+
+def aoc_runner(
+    *,
+    submit_p1: bool = False,
+    submit_p2: bool = False,
+):
+    """
+    Decorator that runs part1 and part2 automatically.
+
+    Expected functions in the decorated module:
+        part1(data: str)
+        part2(data: str)
+    """
+
+    def decorator(func: Callable):
+        def wrapper(*args, **kwargs):
+            options = _parse_args()
+
+            folder = _get_year_day_folder(func)
+            year = int(folder.parent.name)
+            day = int(folder.name.replace("day", ""))
+
+            namespace = func.__globals__
+
+            parts = [int(options.part)] if options.part else [1, 2]
+
+            print(f"\nAdvent of Code {year} - Day {day}")
+            print(f"Mode: {options.mode}\n")
+
+            for part in parts:
+                solver = namespace.get(f"part{part}")
+
+                if not callable(solver):
+                    print(f"Part {part}: solver not found, skipped")
+                    continue
+
                 try:
-                    real_input_p1 = _get_input(year, day, 1, folder)
-                    ans1 = part1_func(real_input_p1)
-                    print(f"⭐ [Năm {year} Ngày {day}] Part 1 Result: {ans1}")
-                    if submit_p1 and ans1 is not None:
-                        _submit(year, day, 1, ans1)
-                except AoCStructureError as e:
-                    print(e)
+                    if options.mode == "example":
+                        data = read_example(part, folder)
+                    else:
+                        input_path = folder / f"input_p{part}.txt"
 
-            print("-" * 35)
+                        if part == 2 and not input_path.exists():
+                            input_path = folder / "input_p1.txt"
 
-            if part2_func:
-                try:
-                    real_input_p2 = _get_input(year, day, 2, folder)
-                    ans2 = part2_func(real_input_p2)
-                    print(f"⭐⭐ [Năm {year} Ngày {day}] Part 2 Result: {ans2}")
-                    if submit_p2 and ans2 is not None:
-                        _submit(year, day, 2, ans2)
-                except AoCStructureError as e:
-                    print(e)
+                        if input_path.exists():
+                            data = _read_file(input_path)
+                        else:
+                            data = _download_input(year, day)
+
+                    answer = solver(data)
+
+                    print(f"Part {part}: {answer}")
+
+                    should_submit = options.mode == "input" and (
+                        (part == 1 and submit_p1) or (part == 2 and submit_p2)
+                    )
+
+                    if should_submit:
+                        _submit_answer(year, day, part, answer)
+
+                except (InputNotFoundError, ExampleNotFoundError, AoCError) as error:
+                    print(f"Part {part}: skipped ({error})")
+
+            return func(*args, **kwargs)
 
         return wrapper
 
