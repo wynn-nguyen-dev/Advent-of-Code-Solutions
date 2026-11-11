@@ -157,17 +157,21 @@ def aoc_runner(
             day = int(folder.name.replace("day", ""))
 
             namespace = func.__globals__
-
             parts = [int(options.part)] if options.part else [1, 2]
 
-            print(f"\nAdvent of Code {year} - Day {day}")
-            print(f"Mode: {options.mode}\n")
+            print(f"\n🎄 Advent of Code {year} - Day {day:02d}")
+            print("=" * 40)
+
+            mode_name = "Example" if options.mode == "example" else "Real Input"
+            print(f"🎁 Mode: {mode_name}")
 
             for part in parts:
                 solver = namespace.get(f"part{part}")
 
+                print(f"\n--- Part {part} ---\n")
+
                 if not callable(solver):
-                    print(f"Part {part}: solver not found, skipped")
+                    print("⚠️ Solver not found!")
                     continue
 
                 try:
@@ -186,7 +190,7 @@ def aoc_runner(
 
                     answer = solver(data)
 
-                    print(f"Part {part}: {answer}")
+                    print(f"⭐ Result: {answer}")
 
                     should_submit = options.mode == "input" and (
                         (part == 1 and submit_p1) or (part == 2 and submit_p2)
@@ -195,8 +199,18 @@ def aoc_runner(
                     if should_submit:
                         _submit_answer(year, day, part, answer)
 
-                except (InputNotFoundError, ExampleNotFoundError, AoCError) as error:
-                    print(f"Part {part}: skipped ({error})")
+                except (
+                    InputNotFoundError,
+                    ExampleNotFoundError,
+                    AoCError,
+                ) as error:
+                    print(f"⚠️ Skipped: {error}")
+
+                except Exception as error:  # noqa: BLE001
+                    print(f"❌ Error: {type(error).__name__}: {error}")
+
+            print("\n" + "=" * 40)
+            print("🎅 Merry Christmas & Happy Coding! ❄️\n")
 
             return func(*args, **kwargs)
 

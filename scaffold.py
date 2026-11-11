@@ -125,6 +125,10 @@ def create_scaffold() -> None:
     (day_dir / "example_p1.txt").touch()
     (day_dir / "example_p2.txt").touch()
 
+    # Create input files.
+    (day_dir / "input_p1.txt").touch()
+    (day_dir / "input_p2.txt").touch()
+
     # Create solution and test files.
     (day_dir / "main.py").write_text(
         MAIN_TEMPLATE,
@@ -146,7 +150,9 @@ def create_scaffold() -> None:
     ├── main.py
     ├── test.py
     ├── example_p1.txt
-    └── example_p2.txt
+    ├── example_p2.txt
+    ├── input_p1.txt
+    └── input_p2.txt
 """
     )
 
