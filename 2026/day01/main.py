@@ -13,13 +13,28 @@ def part1(data: str) -> int:
 
     from math import prod
 
-    result = prod(key for key, count in top_3)
+    result = prod(key for key, _ in top_3)
+
     return result
 
 
 def part2(data: str) -> int:
-    # TODO: Implement Part 2
-    return len(data) * 2
+    raw_ids = data.splitlines()
+    ids = list(map(int, raw_ids))
+
+    from collections import Counter
+
+    counts = Counter(ids)
+
+    import heapq
+
+    bottom_3 = heapq.nsmallest(3, counts.items(), key=lambda x: x[1])
+
+    from math import prod
+
+    result = prod(key for key, _ in bottom_3)
+
+    return result
 
 
 @aoc_runner(submit_p1=False, submit_p2=False)

@@ -15,7 +15,7 @@ def test_part1():
     except ExampleNotFoundError as error:
         pytest.skip(str(error))
 
-    assert part1(example_data) == 186276
+    assert part1(example_data) == 186_276
 
 
 def test_part2():
@@ -24,4 +24,4 @@ def test_part2():
     except ExampleNotFoundError as error:
         pytest.skip(str(error))
 
-    assert part2(example_data) == 34
+    assert part2(example_data) == 193_050
