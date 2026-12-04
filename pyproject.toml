@@ -6,16 +6,10 @@ description = "My multi-year Advent of Code solutions"
 readme = "README.md"
 authors = [{ name = "Nguyen", email = "wynn.nguyen.dev@gmail.com" }]
 requires-python = ">=3.15"
-dependencies = [
-    "python-dotenv>=1.2.4",
-    "requests>=2.34.2",
-]
+dependencies = ["python-dotenv>=1.2.4", "requests>=2.34.2"]
 
 [dependency-groups]
-dev = [
-    "hatchling>=1.33.0",
-    "pytest>=9.2.0",
-]
+dev = ["hatchling>=1.33.0", "pytest>=9.2.0"]
 
 [build-system]
 requires = ["hatchling"]
@@ -25,7 +19,7 @@ build-backend = "hatchling.build"
 pythonpath = ["."]
 testpaths = ["20*"]
 python_files = ["test_*.py", "*_test.py", "test.py"]
-importmode = "importlib"
+addopts = "--import-mode=importlib"
 
 [tool.hatch.build.targets.wheel]
 packages = ["utils"]
