@@ -5,7 +5,23 @@ from collections.abc import Callable
 from pathlib import Path
 
 import requests
+from colorama import Fore, Style, init
 from dotenv import load_dotenv
+
+
+# Terminal colors
+class Colors:
+    HEADER = Fore.CYAN + Style.BRIGHT
+    MODE = Fore.MAGENTA
+    PART = Fore.BLUE + Style.BRIGHT
+    RESULT = Fore.GREEN + Style.BRIGHT
+    WARNING = Fore.YELLOW + Style.BRIGHT
+    ERROR = Fore.RED + Style.BRIGHT
+    INFO = Fore.WHITE
+    FOOTER = Fore.CYAN
+
+
+init(autoreset=True)
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
@@ -153,25 +169,25 @@ def aoc_runner(
             options = _parse_args()
 
             folder = _get_year_day_folder(func)
-            year = int(folder.parent.name)
-            day = int(folder.name.replace("day", ""))
+            year = int(folder.parent.name.replace("y", ""))
+            day = int(folder.name.replace("d", ""))
 
             namespace = func.__globals__
             parts = [int(options.part)] if options.part else [1, 2]
 
-            print(f"\n🎄 Advent of Code {year} - Day {day:02d}")
-            print("=" * 40)
+            print(f"\n{Colors.HEADER}🎄 Advent of Code {year} - Day {day:02d}")
+            print(f"{Colors.HEADER}{'=' * 40}")
 
             mode_name = "Example" if options.mode == "example" else "Real Input"
-            print(f"🎁 Mode: {mode_name}")
+            print(f"🎁 Mode: {Colors.MODE}{mode_name}")
 
             for part in parts:
                 solver = namespace.get(f"part{part}")
 
-                print(f"\n--- Part {part} ---\n")
+                print(f"\n{Colors.PART}--- Part {part} ---\n")
 
                 if not callable(solver):
-                    print("⚠️ Solver not found!")
+                    print(f"{Colors.WARNING}⚠️ Solver not found!")
                     continue
 
                 try:
@@ -190,7 +206,7 @@ def aoc_runner(
 
                     answer = solver(data)
 
-                    print(f"⭐ Result: {answer}")
+                    print(f"⭐ Result: {Colors.RESULT}{answer}")
 
                     should_submit = options.mode == "input" and (
                         (part == 1 and submit_p1) or (part == 2 and submit_p2)
@@ -204,13 +220,13 @@ def aoc_runner(
                     ExampleNotFoundError,
                     AoCError,
                 ) as error:
-                    print(f"⚠️ Skipped: {error}")
+                    print(f"{Colors.WARNING}⚠️ Skipped: {error}")
 
                 except Exception as error:  # noqa: BLE001
-                    print(f"❌ Error: {type(error).__name__}: {error}")
+                    print(f"{Colors.ERROR}❌ Error: {type(error).__name__}: {error}")
 
-            print("\n" + "=" * 40)
-            print("🎅 Merry Christmas & Happy Coding! ❄️\n")
+            print(f"\n{Colors.HEADER}{'=' * 40}")
+            print(f"{Colors.FOOTER}🎅 Merry Christmas & Happy Coding! ❄️\n")
 
             return func(*args, **kwargs)
 
