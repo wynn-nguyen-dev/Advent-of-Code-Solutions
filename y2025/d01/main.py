@@ -4,13 +4,13 @@ from utils.io import aoc_runner
 def part1(data: str) -> int:
     # TODO: Implement Part 1
     nums = [*(-int(a[1:]) if a[0] == "L" else int(a[1:]) for a in data.splitlines())]
-    
+
     position = 50
     cnt = 0
 
     for num in nums:
         position += num
-        position %= 100 # ! Only Python mod is positive return
+        position %= 100  # ! Only Python mod is positive return
 
         if not position:
             cnt += 1

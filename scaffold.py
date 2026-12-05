@@ -106,8 +106,8 @@ def parse_args() -> argparse.Namespace:
 def create_scaffold() -> None:
     args = parse_args()
 
-    year_dir = ROOT / str(args.year)
-    day_dir = year_dir / f"day{args.day:02d}"
+    year_dir = ROOT / f"y{args.year!s}"
+    day_dir = year_dir / f"d{args.day:02d}"
 
     if day_dir.exists():
         print(f"Directory already exists: {day_dir}")
@@ -140,12 +140,12 @@ def create_scaffold() -> None:
         encoding="utf-8",
     )
 
-    print(f"Created scaffold: {args.year}/day{args.day:02d}/")
+    print(f"Created scaffold: y{args.year}/d{args.day:02d}/")
     print(
         f"""
-{args.year}/
+y{args.year}/
 ├── __init__.py
-└── day{args.day:02d}/
+└── d{args.day:02d}/
     ├── __init__.py
     ├── main.py
     ├── test.py
