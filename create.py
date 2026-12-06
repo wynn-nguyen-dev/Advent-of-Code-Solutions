@@ -4,7 +4,7 @@ import argparse
 import re
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+ROOT_DIR = Path(__file__).resolve().parent
 
 
 def get_day_dir(year: int, day: int) -> Path:

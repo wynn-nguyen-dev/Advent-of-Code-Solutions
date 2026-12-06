@@ -25,33 +25,25 @@ EXPECTED_P2 = {
 }
 
 
-def _load_params(expected_answers):
-    examples = read_examples(
-        expected_answers.keys(),
-        EXAMPLE_DIR,
-    )
+def _load_params(part, expected_answers):
+    if not expected_answers:
+        return []
 
-    return [
-        pytest.param(
-            data,
-            expected_answers[name],
-            id=name,
-        )
-        for name, data in examples
-    ]
+    examples = read_examples(part, EXAMPLE_DIR)
+
+    params = []
+    for name, data in examples:
+        if name in expected_answers:
+            params.append(pytest.param(data, expected_answers[name], id=name))
+
+    return params
 
 
-@pytest.mark.parametrize(
-    "data, expected",
-    _load_params(EXPECTED_P1),
-)
+@pytest.mark.parametrize("data, expected", _load_params(1, EXPECTED_P1))
 def test_part1(data, expected):
     assert part1(data) == expected
 
 
-@pytest.mark.parametrize(
-    "data, expected",
-    _load_params(EXPECTED_P2),
-)
+@pytest.mark.parametrize("data, expected", _load_params(2, EXPECTED_P2))
 def test_part2(data, expected):
     assert part2(data) == expected
