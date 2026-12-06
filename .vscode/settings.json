@@ -1,3 +1,20 @@
 {
-    "chat.disableAIFeatures": true
+    "chat.disableAIFeatures": true,
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.hg": true,
+        "**/.DS_Store": true,
+        "**/Thumbs.db": true,
+        // * Auto generated
+        ".pytest_cache": true,
+        ".ruff_cache": true,
+        ".venv": true,
+        "**/__pycache__": true,
+        // * Repo
+        "LICENSE": true
+    },
+    "files.readonlyInclude": {
+        "uv.lock": true
+    }
 }

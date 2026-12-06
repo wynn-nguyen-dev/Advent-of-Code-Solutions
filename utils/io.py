@@ -1,232 +1,369 @@
+from __future__ import annotations
+
 import argparse
-import inspect
 import os
-from collections.abc import Callable
+import re
+import sys
+from collections.abc import Callable, Iterable
+from functools import wraps
 from pathlib import Path
-
-import requests
-from colorama import Fore, Style, init
-from dotenv import load_dotenv
-
-
-# Terminal colors
-class Colors:
-    HEADER = Fore.CYAN + Style.BRIGHT
-    MODE = Fore.MAGENTA
-    PART = Fore.BLUE + Style.BRIGHT
-    RESULT = Fore.GREEN + Style.BRIGHT
-    WARNING = Fore.YELLOW + Style.BRIGHT
-    ERROR = Fore.RED + Style.BRIGHT
-    INFO = Fore.WHITE
-    FOOTER = Fore.CYAN
-
-
-init(autoreset=True)
-
-ROOT = Path(__file__).resolve().parents[1]
-load_dotenv(ROOT / ".env")
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 
 class AoCError(Exception):
-    """Base exception for Advent of Code utilities."""
+    """Base exception for Advent of Code errors."""
 
 
 class InputNotFoundError(AoCError):
-    """Raised when an input file does not exist."""
+    """Raised when puzzle input cannot be found or downloaded."""
 
 
 class ExampleNotFoundError(AoCError):
-    """Raised when an example file does not exist or is empty."""
-
-
-def _get_year_day_folder(func: Callable) -> Path:
-    """Get the directory containing the decorated main.py."""
-    return Path(inspect.getfile(func)).resolve().parent
+    """Raised when an example input cannot be found."""
 
 
 def _read_file(path: Path) -> str:
-    """Read a text file while preserving internal whitespace."""
-    if not path.is_file():
-        raise InputNotFoundError(f"File not found: {path}")
-
+    """Read a UTF-8 file and remove trailing newline characters."""
     return path.read_text(encoding="utf-8").rstrip("\n")
 
 
-def read_example(part: int, folder: Path) -> str:
+def _validate_part(part: int) -> None:
+    if part not in (1, 2):
+        raise ValueError("Part must be 1 or 2.")
+
+
+def _safe_filename(name: str) -> str:
+    """Prevent example names from escaping the examples directory."""
+    if Path(name).name != name or name in ("", ".", ".."):
+        raise ValueError(f"Invalid example filename: {name}")
+
+    return name
+
+
+def read_example(
+    part: int,
+    folder: Path,
+    name: str | None = None,
+) -> str:
     """
-    Read example input for a part.
+    Read one example input.
 
-    Part 2 falls back to example_p1.txt if example_p2.txt
-    does not exist.
+    Legacy layout:
+        example_p1.txt
+        example_p2.txt
+
+    New layout:
+        examples/p1_01.txt
+        examples/p1_02.txt
+        examples/p2_01.txt
+
+    If name is omitted, the first matching example is returned.
+    Part 2 falls back to Part 1 examples when no Part 2 example exists.
     """
-    path = folder / f"example_p{part}.txt"
+    _validate_part(part)
+    folder = Path(folder)
 
-    if part == 2 and not path.is_file():
-        path = folder / "example_p1.txt"
+    if name is not None:
+        filename = _safe_filename(name)
 
-    if not path.is_file():
-        raise ExampleNotFoundError(f"Example file not found: {path}")
+        candidates = [
+            folder / "examples" / filename,
+            folder / filename,
+        ]
 
-    data = _read_file(path)
+        for path in candidates:
+            if path.is_file():
+                return _read_file(path)
 
-    if not data.strip():
-        raise ExampleNotFoundError(f"Example file is empty: {path}")
+        raise ExampleNotFoundError(f"Example file not found: {filename}")
 
-    return data
+    examples_dir = folder / "examples"
+
+    if examples_dir.is_dir():
+        matching_files = sorted(examples_dir.glob(f"p{part}_*.txt"))
+
+        if not matching_files and part == 2:
+            matching_files = sorted(examples_dir.glob("p1_*.txt"))
+
+        if matching_files:
+            return _read_file(matching_files[0])
+
+    # Legacy layout fallback.
+    legacy_path = folder / f"example_p{part}.txt"
+
+    if legacy_path.is_file():
+        return _read_file(legacy_path)
+
+    if part == 2:
+        fallback_path = folder / "example_p1.txt"
+
+        if fallback_path.is_file():
+            return _read_file(fallback_path)
+
+    raise ExampleNotFoundError(f"No example found for Part {part} in {folder}")
+
+
+def read_examples(
+    names: Iterable[str],
+    folder: Path,
+) -> list[tuple[str, str]]:
+    """
+    Read multiple examples by explicit filenames.
+
+    Returns:
+        A list of (filename, input_data) tuples.
+    """
+    folder = Path(folder)
+    examples_dir = folder / "examples"
+    examples = []
+
+    for name in names:
+        filename = _safe_filename(name)
+        path = examples_dir / filename
+
+        if not path.is_file():
+            raise ExampleNotFoundError(f"Example file not found: {path}")
+
+        examples.append((filename, _read_file(path)))
+
+    return examples
 
 
 def read_input(part: int, folder: Path) -> str:
     """
-    Read real input for a part.
+    Read puzzle input.
 
-    Part 2 falls back to input_p1.txt if input_p2.txt
-    does not exist.
+    Priority:
+        1. input_p{part}.txt
+        2. input.txt
     """
-    path = folder / f"input_p{part}.txt"
+    _validate_part(part)
+    folder = Path(folder)
 
-    if part == 2 and not path.is_file():
-        path = folder / "input_p1.txt"
+    specific_path = folder / f"input_p{part}.txt"
 
-    return _read_file(path)
+    if specific_path.is_file():
+        return _read_file(specific_path)
+
+    shared_path = folder / "input.txt"
+
+    if shared_path.is_file():
+        return _read_file(shared_path)
+
+    raise InputNotFoundError(f"No input found for Part {part} in {folder}")
 
 
 def _download_input(year: int, day: int) -> str:
-    """Download puzzle input from Advent of Code."""
+    """Download puzzle input using the AOC_SESSION environment variable."""
     session = os.getenv("AOC_SESSION")
 
     if not session:
-        raise AoCError("Missing AOC_SESSION in .env")
+        raise InputNotFoundError("AOC_SESSION environment variable is not set.")
 
     url = f"https://adventofcode.com/{year}/day/{day}/input"
 
-    response = requests.get(
+    request = Request(
         url,
-        cookies={"session": session},
-        timeout=30,
+        headers={
+            "Cookie": f"session={session}",
+            "User-Agent": "AdventOfCode-Python-Runner",
+        },
     )
-    response.raise_for_status()
 
-    return response.text.rstrip("\n")
+    try:
+        with urlopen(request, timeout=30) as response:
+            return response.read().decode("utf-8").rstrip("\n")
+
+    except HTTPError as error:
+        raise InputNotFoundError(
+            f"Failed to download input: HTTP {error.code}"
+        ) from error
+
+    except URLError as error:
+        raise InputNotFoundError(
+            f"Failed to connect to Advent of Code: {error.reason}"
+        ) from error
 
 
-def _submit_answer(year: int, day: int, part: int, answer: object) -> None:
+def _get_input(
+    year: int,
+    day: int,
+    part: int,
+    folder: Path,
+) -> str:
+    """Read a local input or download and cache the shared input."""
+    try:
+        return read_input(part, folder)
+
+    except InputNotFoundError:
+        data = _download_input(year, day)
+
+        # Downloaded input is shared by both parts.
+        input_path = Path(folder) / "input.txt"
+        input_path.parent.mkdir(parents=True, exist_ok=True)
+        input_path.write_text(data + "\n", encoding="utf-8")
+
+        return data
+
+
+def _submit_answer(
+    year: int,
+    day: int,
+    part: int,
+    answer: object,
+) -> str:
     """Submit an answer to Advent of Code."""
     session = os.getenv("AOC_SESSION")
 
     if not session:
-        raise AoCError("Missing AOC_SESSION in .env")
+        raise AoCError("AOC_SESSION environment variable is not set.")
 
     url = f"https://adventofcode.com/{year}/day/{day}/answer"
 
-    response = requests.post(
-        url,
-        cookies={"session": session},
-        data={
+    payload = urlencode(
+        {
             "level": part,
             "answer": str(answer),
+        }
+    ).encode("utf-8")
+
+    request = Request(
+        url,
+        data=payload,
+        headers={
+            "Cookie": f"session={session}",
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "AdventOfCode-Python-Runner",
         },
-        timeout=30,
-    )
-    response.raise_for_status()
-
-    print(response.text)
-
-
-def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run Advent of Code solutions.")
-
-    parser.add_argument(
-        "--mode",
-        choices=["example", "input"],
-        default="example",
-        help="Choose example or real input (default: example).",
     )
 
-    parser.add_argument(
-        "--part",
-        choices=["1", "2"],
-        help="Run only a specific part (default: both).",
+    try:
+        with urlopen(request, timeout=30) as response:
+            html = response.read().decode("utf-8")
+
+    except HTTPError as error:
+        raise AoCError(f"Failed to submit answer: HTTP {error.code}") from error
+
+    except URLError as error:
+        raise AoCError(f"Failed to submit answer: {error.reason}") from error
+
+    match = re.search(
+        r"<article><p>(.*?)</p></article>",
+        html,
+        re.DOTALL,
     )
 
-    return parser.parse_args()
+    if match:
+        return re.sub(r"<.*?>", "", match.group(1)).strip()
+
+    return "Submission response received."
 
 
 def aoc_runner(
-    *,
     submit_p1: bool = False,
     submit_p2: bool = False,
-):
+) -> Callable:
     """
-    Decorator that runs part1 and part2 automatically.
+    Decorator that adds an Advent of Code command-line runner.
 
-    Expected functions in the decorated module:
-        part1(data: str)
-        part2(data: str)
+    Usage:
+        @aoc_runner()
+        def main():
+            pass
+
+    Commands:
+        python -m y2026.d01.main
+        python -m y2026.d01.main --mode example
+        python -m y2026.d01.main --part 1
+        python -m y2026.d01.main --mode example --part 2
     """
 
-    def decorator(func: Callable):
+    def decorator(func: Callable) -> Callable:
+        @wraps(func)
         def wrapper(*args, **kwargs):
-            options = _parse_args()
+            parser = argparse.ArgumentParser(description="Advent of Code runner")
 
-            folder = _get_year_day_folder(func)
-            year = int(folder.parent.name.replace("y", ""))
-            day = int(folder.name.replace("d", ""))
+            parser.add_argument(
+                "--mode",
+                choices=("example", "input"),
+                default="input",
+                help="Choose between example and puzzle input.",
+            )
 
-            namespace = func.__globals__
-            parts = [int(options.part)] if options.part else [1, 2]
+            parser.add_argument(
+                "--part",
+                choices=("1", "2", "all"),
+                default="all",
+                help="Choose which puzzle part to run.",
+            )
 
-            print(f"\n{Colors.HEADER}🎄 Advent of Code {year} - Day {day:02d}")
-            print(f"{Colors.HEADER}{'=' * 40}")
+            options = parser.parse_args()
 
-            mode_name = "Example" if options.mode == "example" else "Real Input"
-            print(f"🎁 Mode: {Colors.MODE}{mode_name}")
+            # Get the module that defines the decorated main function.
+            module = sys.modules[func.__module__]
 
-            for part in parts:
-                solver = namespace.get(f"part{part}")
+            if not getattr(module, "__file__", None):
+                raise AoCError("Could not determine the current module path.")
 
-                print(f"\n{Colors.PART}--- Part {part} ---\n")
+            module_file = module.__file__
 
-                if not callable(solver):
-                    print(f"{Colors.WARNING}⚠️ Solver not found!")
-                    continue
+            if module_file is None:
+                raise AoCError("Could not determine the current module path.")
+
+            folder = Path(module_file).resolve().parent
+
+            # Expected directory layout: yYYYY/dDD/
+            day_match = re.fullmatch(r"d(\d{1,2})", folder.name)
+            year_match = re.fullmatch(r"y(\d{4})", folder.parent.name)
+
+            if not day_match or not year_match:
+                raise AoCError(
+                    "Could not determine year/day from directory. "
+                    "Expected layout: yYYYY/dDD/"
+                )
+
+            year = int(year_match.group(1))
+            day = int(day_match.group(1))
+
+            solvers = {
+                1: (module.part1, submit_p1),
+                2: (module.part2, submit_p2),
+            }
+
+            selected_parts = (1, 2) if options.part == "all" else (int(options.part),)
+
+            for part in selected_parts:
+                solver, should_submit = solvers[part]
 
                 try:
                     if options.mode == "example":
                         data = read_example(part, folder)
                     else:
-                        input_path = folder / f"input_p{part}.txt"
-
-                        if part == 2 and not input_path.exists():
-                            input_path = folder / "input_p1.txt"
-
-                        if input_path.exists():
-                            data = _read_file(input_path)
-                        else:
-                            data = _download_input(year, day)
+                        data = _get_input(
+                            year,
+                            day,
+                            part,
+                            folder,
+                        )
 
                     answer = solver(data)
 
-                    print(f"⭐ Result: {Colors.RESULT}{answer}")
+                    print(f"Part {part}: {answer}")
 
-                    should_submit = options.mode == "input" and (
-                        (part == 1 and submit_p1) or (part == 2 and submit_p2)
-                    )
+                    if options.mode == "input" and should_submit:
+                        result = _submit_answer(
+                            year,
+                            day,
+                            part,
+                            answer,
+                        )
 
-                    if should_submit:
-                        _submit_answer(year, day, part, answer)
+                        print(f"Submission: {result}")
 
-                except (
-                    InputNotFoundError,
-                    ExampleNotFoundError,
-                    AoCError,
-                ) as error:
-                    print(f"{Colors.WARNING}⚠️ Skipped: {error}")
-
-                except Exception as error:  # noqa: BLE001
-                    print(f"{Colors.ERROR}❌ Error: {type(error).__name__}: {error}")
-
-            print(f"\n{Colors.HEADER}{'=' * 40}")
-            print(f"{Colors.FOOTER}🎅 Merry Christmas & Happy Coding! ❄️\n")
+                except AoCError as error:
+                    print(f"Part {part}: {error}")
 
             return func(*args, **kwargs)
 

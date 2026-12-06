@@ -2,21 +2,21 @@ from colorama import Fore, Style
 
 from utils.io import aoc_runner
 
+PATTERN = "roygbv"
+LEN_PATTERN = len(PATTERN)
+
+MAX_LENGTH_DISPLAY_PROGRAM = 20
+
 
 def get_total_distance(raw_program: str) -> int:
     program = raw_program.lower()
-    pattern = "roygbv"
-    len_pattern = len(pattern)
 
     total_distance = 0
     curr = 0
 
     for wp in program:
-        target = pattern.index(wp)
-        distance = (target - curr + len_pattern) % 6
-
-        if distance == 0:
-            distance = 6
+        target = PATTERN.index(wp)
+        distance = (target - curr + LEN_PATTERN) % LEN_PATTERN or LEN_PATTERN
 
         curr = target
 
@@ -30,13 +30,13 @@ def part1(data: str) -> list[int]:
 
     total_distances: list[int] = []
 
-    MAX_LENGTH = 20
-
     for program in programs:
         total_distance = get_total_distance(program)
 
         display_program = (
-            program[:MAX_LENGTH] + "..." if len(program) > MAX_LENGTH else program
+            program[:MAX_LENGTH_DISPLAY_PROGRAM] + "..."
+            if len(program) > MAX_LENGTH_DISPLAY_PROGRAM
+            else program
         )
 
         print(
@@ -53,8 +53,6 @@ def part1(data: str) -> list[int]:
 
 def get_rearranged_and_new_total_distance(raw_program: str) -> tuple[str, int]:
     program = raw_program.lower()
-    pattern = "roygbv"
-    len_pattern = len(pattern)
 
     total_distance = 0
     curr = 0
@@ -72,8 +70,8 @@ def get_rearranged_and_new_total_distance(raw_program: str) -> tuple[str, int]:
             if count == 0:
                 continue
 
-            target = pattern.index(wp)
-            distance = (target - curr) % len_pattern or len_pattern
+            target = PATTERN.index(wp)
+            distance = (target - curr) % LEN_PATTERN or LEN_PATTERN
 
             if distance > best_distance:
                 best_distance = distance
@@ -84,7 +82,7 @@ def get_rearranged_and_new_total_distance(raw_program: str) -> tuple[str, int]:
         if best_wp is None:
             break
 
-        curr = pattern.index(best_wp)
+        curr = PATTERN.index(best_wp)
         rearranged.append(best_wp)
 
         wp_counter[best_wp] -= 1
@@ -100,18 +98,18 @@ def part2(data: str) -> list[int]:
 
     total_distances: list[int] = []
 
-    MAX_LENGTH = 20
-
     for program in programs:
         rearranged, total_distance = get_rearranged_and_new_total_distance(program)
 
         display_program = (
-            program[:MAX_LENGTH] + "..." if len(program) > MAX_LENGTH else program
+            program[:MAX_LENGTH_DISPLAY_PROGRAM] + "..."
+            if len(program) > MAX_LENGTH_DISPLAY_PROGRAM
+            else program
         )
 
         display_rearranged = (
-            rearranged[:MAX_LENGTH] + "..."
-            if len(rearranged) > MAX_LENGTH
+            rearranged[:MAX_LENGTH_DISPLAY_PROGRAM] + "..."
+            if len(rearranged) > MAX_LENGTH_DISPLAY_PROGRAM
             else rearranged
         )
 

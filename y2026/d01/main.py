@@ -1,17 +1,22 @@
+from collections import Counter
+from math import prod
+
 from utils.io import aoc_runner
 
 
-def part1(data: str) -> int:
+def _to_ids(data: str) -> list[int]:
     raw_ids = data.splitlines()
     ids = list(map(int, raw_ids))
 
-    from collections import Counter
+    return ids
 
-    counts = Counter(ids)
 
-    top_3 = counts.most_common(3)
+def part1(data: str) -> int:
+    ids = _to_ids(data)
 
-    from math import prod
+    counter = Counter(ids)
+
+    top_3 = counter.most_common(3)
 
     result = prod(key for key, _ in top_3)
 
@@ -19,18 +24,13 @@ def part1(data: str) -> int:
 
 
 def part2(data: str) -> int:
-    raw_ids = data.splitlines()
-    ids = list(map(int, raw_ids))
+    ids = _to_ids(data)
 
-    from collections import Counter
-
-    counts = Counter(ids)
+    counter = Counter(ids)
 
     import heapq
 
-    bottom_3 = heapq.nsmallest(3, counts.items(), key=lambda x: x[1])
-
-    from math import prod
+    bottom_3 = heapq.nsmallest(3, counter.items(), key=lambda x: x[1])
 
     result = prod(key for key, _ in bottom_3)
 

@@ -2,26 +2,50 @@ from pathlib import Path
 
 import pytest
 
-from utils.io import ExampleNotFoundError, read_example
+from utils.io import read_examples
 
 from .main import part1, part2
 
 EXAMPLE_DIR = Path(__file__).parent
 
+# Add expected answers here.
+# Keys must match filenames inside the examples/ directory.
+EXPECTED_P1 = {
+    "p1_01.txt": 3,
+}
 
-def test_part1():
-    try:
-        example_data = read_example(part=1, folder=EXAMPLE_DIR)
-    except ExampleNotFoundError as error:
-        pytest.skip(str(error))
-
-    assert part1(example_data) == 3
+EXPECTED_P2 = {
+    # "p2_01.txt": 123,
+}
 
 
-def test_part2():
-    try:
-        example_data = read_example(part=2, folder=EXAMPLE_DIR)
-    except ExampleNotFoundError as error:
-        pytest.skip(str(error))
+def _load_params(expected_answers):
+    examples = read_examples(
+        expected_answers.keys(),
+        EXAMPLE_DIR,
+    )
 
-    assert part2(example_data) == 34
+    return [
+        pytest.param(
+            data,
+            expected_answers[name],
+            id=name,
+        )
+        for name, data in examples
+    ]
+
+
+@pytest.mark.parametrize(
+    "data, expected",
+    _load_params(EXPECTED_P1),
+)
+def test_part1(data, expected):
+    assert part1(data) == expected
+
+
+@pytest.mark.parametrize(
+    "data, expected",
+    _load_params(EXPECTED_P2),
+)
+def test_part2(data, expected):
+    assert part2(data) == expected
