@@ -15,7 +15,7 @@ EXPECTED_P1 = {
 }
 
 EXPECTED_P2 = {
-    # "p2_01.txt": 123,
+    "p2_01.txt": 16,
 }
 
 

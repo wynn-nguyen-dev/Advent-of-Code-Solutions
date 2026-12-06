@@ -5,25 +5,15 @@ def min_instructions_for_line(bar_code: str) -> int:
     n = len(bar_code)
 
     for k in range(1, n + 1):
-        is_valid = True
+        ok = True
 
         for r in range(k):
-            seen_color = None
-
-            for i in range(r, n, k):
-                ch = bar_code[i]
-
-                if ch != "?":
-                    if seen_color is None:
-                        seen_color = ch
-                    elif seen_color != ch:
-                        is_valid = False
-                        break
-
-            if not is_valid:
+            colors = set(bar_code[r:n:k]) - {"?"}
+            if len(colors) > 1:
+                ok = False
                 break
 
-        if is_valid:
+        if ok:
             return k
 
     return n
@@ -31,16 +21,19 @@ def min_instructions_for_line(bar_code: str) -> int:
 
 def part1(data: str):
     total = 0
+
     for line in data.splitlines():
         bar_code = line.strip()
-        if len(line):
+        if bar_code:
             total += min_instructions_for_line(bar_code)
 
     return total
 
 
 def part2(data: str):
-    pass
+    giant_barcode = "".join(data.split())
+
+    return min_instructions_for_line(giant_barcode)
 
 
 @aoc_runner(submit_p1=False, submit_p2=False)
