@@ -2,14 +2,18 @@ from __future__ import annotations
 
 import argparse
 import re
+from datetime import date
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent
 
 
 def get_day_dir(year: int, day: int) -> Path:
-    if not 2015 <= year <= 9999:
-        raise ValueError("Year must be >= 2015.")
+    MIN_YEAR = 2015
+    MAX_YEAR = date.today().year
+
+    if not MIN_YEAR <= year <= MAX_YEAR:
+        raise ValueError(f"Year must be between {MIN_YEAR} and {MAX_YEAR}.")
 
     if not 1 <= day <= 25:
         raise ValueError("Day must be between 1 and 25.")

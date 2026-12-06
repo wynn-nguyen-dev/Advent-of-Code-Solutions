@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).parent
@@ -85,8 +86,11 @@ def create_file(path: Path, content: str = "") -> None:
 
 
 def scaffold(year: int, day: int) -> None:
-    if not 2015 <= year <= 9999:
-        raise ValueError("Invalid year.")
+    MIN_YEAR = 2015
+    MAX_YEAR = date.today().year
+
+    if not MIN_YEAR <= year <= MAX_YEAR:
+        raise ValueError(f"Year must be between {MIN_YEAR} and {MAX_YEAR}.")
 
     if not 1 <= day <= 25:
         raise ValueError("Day must be between 1 and 25.")
