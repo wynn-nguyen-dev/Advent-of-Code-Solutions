@@ -11,17 +11,17 @@ EXAMPLE_DIR = Path(__file__).parent
 # Add expected answers here.
 # Keys must match filenames inside the examples/ directory.
 EXPECTED_P1 = {
-    "p1_01.txt": [16],
-    "p1_02.txt": [11],
-    "p1_03.txt": [30],
-    "p1_04.txt": [35],
+    "p1_01.txt": 16,
+    "p1_02.txt": 11,
+    "p1_03.txt": 30,
+    "p1_04.txt": 35,
 }
 
 EXPECTED_P2 = {
-    "p2_01.txt": [32],
-    "p2_02.txt": [33],
-    "p2_03.txt": [55],
-    "p2_04.txt": [103],
+    "p2_01.txt": 32,
+    "p2_02.txt": 33,
+    "p2_03.txt": 55,
+    "p2_04.txt": 103,
 }
 
 
