@@ -45,7 +45,25 @@ def part1(data: str):
 
 
 def part2(data: str):
-    pass
+    buttons = data.splitlines()[0].split()
+
+    reached = {0}
+    queue = deque([0])
+
+    while queue:
+        val = queue.popleft()
+
+        for btn in buttons:
+            nxt = apply_button(val, btn)
+
+            if nxt > 9999:
+                continue
+
+            if nxt not in reached:
+                reached.add(nxt)
+                queue.append(nxt)
+
+    return sum(reached)
 
 
 @aoc_runner(submit_p1=False, submit_p2=False)
