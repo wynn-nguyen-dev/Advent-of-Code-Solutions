@@ -485,7 +485,7 @@ def aoc_runner(
 
                     _clear_notes()
                     started_at = time.perf_counter()
-                    answer = solver(data)
+                    answer = solver(data=data, mode=options.mode)
                     elapsed = (time.perf_counter() - started_at) * 1000
 
                     _print_result(answer, elapsed)
