@@ -11,7 +11,7 @@ def _to_ids(data: str) -> list[int]:
     return ids
 
 
-def part1(data: str) -> int:
+def part1(data: str, **kwargs) -> int:
     ids = _to_ids(data)
 
     counter = Counter(ids)
@@ -23,7 +23,7 @@ def part1(data: str) -> int:
     return result
 
 
-def part2(data: str) -> int:
+def part2(data: str, **kwargs) -> int:
     ids = _to_ids(data)
 
     counter = Counter(ids)

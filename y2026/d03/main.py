@@ -19,7 +19,7 @@ def _to_coordinator_set_and_dict(data: str):
     return tree_set, tree_by_col
 
 
-def part1(data: str):
+def part1(data: str, **kwargs):
     (tree_set, tree_by_col) = _to_coordinator_set_and_dict(data)
 
     total_squares = 0
@@ -42,7 +42,7 @@ def part1(data: str):
     return total_squares
 
 
-def part2(data: str):
+def part2(data: str, **kwargs):
     (tree_set, _) = _to_coordinator_set_and_dict(data)
 
     total_squares = 0

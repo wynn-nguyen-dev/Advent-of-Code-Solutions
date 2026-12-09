@@ -19,7 +19,7 @@ def min_instructions_for_line(bar_code: str) -> int:
     return n
 
 
-def part1(data: str):
+def part1(data: str, **kwargs):
     total = 0
 
     for line in data.splitlines():
@@ -30,7 +30,7 @@ def part1(data: str):
     return total
 
 
-def part2(data: str):
+def part2(data: str, **kwargs):
     giant_barcode = "".join(data.split())
 
     return min_instructions_for_line(giant_barcode)

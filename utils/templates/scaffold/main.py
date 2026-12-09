@@ -1,11 +1,11 @@
 from utils.io import aoc_runner
 
 
-def part1(data: str):
+def part1(data: str, **kwargs):
     pass
 
 
-def part2(data: str):
+def part2(data: str, **kwargs):
     pass
 
 

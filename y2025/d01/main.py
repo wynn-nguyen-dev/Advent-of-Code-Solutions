@@ -1,7 +1,7 @@
 from utils.io import aoc_runner
 
 
-def part1(data: str) -> int:
+def part1(data: str, **kwargs) -> int:
     # TODO: Implement Part 1
     nums = [*(-int(a[1:]) if a[0] == "L" else int(a[1:]) for a in data.splitlines())]
 
@@ -18,7 +18,7 @@ def part1(data: str) -> int:
     return cnt
 
 
-def part2(data: str) -> int:
+def part2(data: str, **kwargs) -> int:
     # TODO: Implement Part 2
     return len(data) * 2
 

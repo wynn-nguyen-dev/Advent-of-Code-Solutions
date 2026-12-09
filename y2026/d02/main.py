@@ -17,7 +17,7 @@ def _hl(text: object, color: str = Fore.LIGHTWHITE_EX) -> str:
     return f"{color}{Style.BRIGHT}{text}{Style.RESET_ALL}"
 
 
-def part1(data: str) -> int:
+def part1(data: str, **kwargs) -> int:
     program = data.splitlines()[0].lower()
 
     total_distance = 0
@@ -34,7 +34,7 @@ def part1(data: str) -> int:
     return total_distance
 
 
-def part2(data: str) -> int:
+def part2(data: str, **kwargs) -> int:
     program = data.splitlines()[0].lower()
 
     total_distance = 0

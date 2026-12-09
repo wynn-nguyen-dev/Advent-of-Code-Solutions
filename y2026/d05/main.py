@@ -23,7 +23,7 @@ def apply_button(x: int, btn: str) -> int:
     return a if x == 0 else int(f"{x}{a}")
 
 
-def part1(data: str):
+def part1(data: str, **kwargs):
     max_presses = 3
     buttons = data.splitlines()[0].split()
 
@@ -44,7 +44,7 @@ def part1(data: str):
     return sum(reached)
 
 
-def part2(data: str):
+def part2(data: str, **kwargs):
     buttons = data.splitlines()[0].split()
 
     reached = {0}

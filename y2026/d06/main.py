@@ -19,7 +19,7 @@ def bfs_distances(vertices: dict[int, set[int]], start: int) -> dict[int, int]:
     return dist
 
 
-def part1(data: str):
+def part1(data: str, **kwargs):
 
     vertices: dict[int, set[int]] = {}
 
@@ -58,7 +58,11 @@ def part1(data: str):
     return next(iter(candidates))
 
 
-def part2(data: str):
+EXAMPLE_COOR = {1: (11, 20), 2: (10, 22), 3: (12, 20)}
+INPUT_COOR = {1: (47, 30), 2: (29, 59), 3: (56, 35)}
+
+
+def part2(data: str, **kwargs):
     pass
 
 
